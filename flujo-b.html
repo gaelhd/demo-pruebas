@@ -47,6 +47,11 @@ body{padding-bottom:280px}
 .texto small{display:block;color:#c2410c;font-weight:700;font-size:11px;text-transform:uppercase;margin-bottom:4px}
 .gn{display:flex;gap:8px}.gn .btn:last-child{flex:1}
 @media(max-width:700px){.app{display:block}aside{width:auto}}
+.nueva{border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:16px;margin:12px 0 18px}
+.nueva h3{margin:0 0 12px;font-size:15px}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:14px}
+.campos small{display:block;font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:4px}
+.campos b,.campos select{display:block;width:100%;background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;font-weight:600}
 </style>
 </head>
 <body>
@@ -139,7 +144,8 @@ function formulario(){
  const k=S.nueva;if(!k||!editable())return '';
  const d=TIPOS[k];
  const forma=k=='M'?'Credito':`<select data-nueva>${['Efectivo','Transferencia'].concat(k=='K'?['Tarjeta']:[]).map(f=>`<option ${f==S.forma?'selected':''}>${f}</option>`).join('')}</select>`;
- return `<p><b>Nueva nota: ${d.t}</b> &middot; ${d.quien} &middot; ${$$(d.importe)} &middot; Forma de pago: ${forma} ${btn('nota:'+k,'Guardar nota')}${btn('cerrar','Cerrar','b')}</p>`;
+ const campo=(n,v)=>`<div><small>${n}</small>${v}</div>`;
+ return `<div class="nueva"><h3>Nueva nota: ${d.t}</h3><div class="campos">${campo('Concepto',`<b>${d.concepto}</b>`)}${campo(k=='K'?'Proveedor':'Cliente',`<b>${d.quien=='-'?'Publico en general':d.quien}</b>`)}${campo('Importe',`<b>${$$(d.importe)}</b>`)}${campo('Forma de pago',k=='M'?'<b>Credito</b>':forma)}</div>${btn('nota:'+k,'Guardar nota')}${btn('cerrar','Cerrar','b')}</div>`;
 }
 const VISTAS={
  captura:['Capturar pedido (vendedora)','Igual que hoy.',()=>card('Pedidos capturados',lista()+'<p>'+btn('etapa:1',S.etapa?'Enviado':'Enviar a autorizar','',S.etapa>0)+'</p>')],
