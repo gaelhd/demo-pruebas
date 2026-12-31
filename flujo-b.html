@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modulo de Caja - Flujo simplificado</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#f4f5f7;color:#1f2937;font-size:14px}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+aside{width:230px;flex-shrink:0;background:#16213e;color:#fff;padding:16px 8px}
+aside b{display:block;padding:0 12px 14px}
+.grupo{font-size:11px;color:#ffffff66;text-transform:uppercase;padding:12px 12px 4px}
+.nav{display:block;width:100%;text-align:left;border:0;background:none;color:#ffffffb3;padding:9px 12px;border-radius:8px}
+.nav.on{background:#ed710c;color:#fff}
+main{flex:1;min-width:0;padding:20px;max-width:1100px;margin:0 auto}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}
+h1{font-size:19px;margin:0 0 4px}h2{font-size:12px;text-transform:uppercase;color:#6b7280;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid #e5e7eb}
+th{font-size:11px;color:#6b7280;text-transform:uppercase}
+.btn{background:#ed710c;color:#fff;border:1px solid #ed710c;border-radius:8px;padding:7px 14px;font-weight:600;margin:2px}
+.btn.b{background:#fff;color:#374151;border-color:#d1d5db}
+.btn:disabled{opacity:.35;cursor:default}
+.pill{border-radius:20px;padding:3px 10px;font-size:12px;background:#dcfce7;color:#166534;white-space:nowrap}
+.pill.y{background:#ffedd5;color:#c2410c}.pill.r{background:#fee2e2;color:#991b1b}
+.kpis{display:flex;gap:12px;flex-wrap:wrap}
+.kpi{flex:1;min-width:140px;border:1px solid #e5e7eb;border-radius:10px;padding:12px;color:#6b7280}
+.kpi b{display:block;font-size:21px;color:#1f2937}
+input,select{padding:6px 8px;border:1px solid #d1d5db;border-radius:8px}
+input[type=number]{width:110px}
+.aviso{color:#991b1b;font-weight:600}
+body{padding-bottom:280px}
+.mods{display:flex;gap:18px;flex-wrap:wrap}.mod{width:290px;text-align:center;padding:26px}.mod:hover{border-color:#ed710c}
+.mod b{display:block;font-size:15px;margin:8px 0 6px}.mod span{color:#6b7280;font-size:12px}.mod i{font-style:normal;font-size:28px}
+#guia{position:fixed;right:20px;bottom:20px;width:370px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 18px 50px #16213e4d;z-index:10;overflow:hidden}
+#guia.min{width:auto;border:0;border-radius:40px}
+.gh{background:#16213e;color:#fff;padding:10px 10px 10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:move;user-select:none;touch-action:none}
+.gh small{display:block;opacity:.6;font-size:11px}.gh button{background:#ffffff1f;border:0;color:#fff;width:28px;height:28px;border-radius:8px}
+.gfab{background:#ed710c;color:#fff;border:0;border-radius:40px;padding:13px 20px;font-weight:700}
+.gb{padding:14px 16px;overflow-y:auto}.casos{display:flex;flex-wrap:wrap;gap:6px}
+.casos button{border:1px solid #e5e7eb;background:#fff;color:#4b5563;border-radius:20px;padding:4px 11px;font-size:12px}
+.casos button.on{background:#ffedd5;border-color:#ed710c;color:#c2410c;font-weight:700}
+.puntos{display:flex;gap:4px;margin:14px 0 10px}.puntos button{flex:1;height:6px;border:0;padding:0;border-radius:6px;background:#e5e7eb}.puntos button.ok{background:#ed710c}
+.texto{background:#f4f5f7;border-left:3px solid #ed710c;border-radius:8px;padding:12px;min-height:70px;line-height:1.45;margin:0 0 12px}
+.texto small{display:block;color:#c2410c;font-weight:700;font-size:11px;text-transform:uppercase;margin-bottom:4px}
+.gn{display:flex;gap:8px}.gn .btn:last-child{flex:1}
+@media(max-width:700px){.app{display:block}aside{width:auto}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="guia"></div>
+<script>
+// Datos ficticios, sin acentos (regla del proyecto)
+const $$=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US');
+const pill=(t,c='')=>`<span class="pill ${c}">${t}</span>`;
+const tabla=(h,f)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${f.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const card=(t,c)=>`<div class="card"><h2>${t}</h2>${c}</div>`;
+const btn=(a,t,c='',off=false)=>`<button class="btn ${c}" data-a="${a}" ${off?'disabled':''}>${t}</button>`;
+const COLOR={APROBADO:'',ABIERTO:'y',ENVIADO:'y',PENDIENTE:'y','POR AUTORIZAR':'y',RECHAZADO:'r'};
+const estado=e=>pill(e,COLOR[e]);
+
+let S, vista='selector', caso='Dia normal', paso=0, abierta=true;
+function nuevo(){
+ S={etapa:0,corte:'ABIERTO',sel:false,msg:'',sol:[],notas:[],
+  peds:[{id:'2337',cli:'Maria Lopez',total:2500,ef:2500,tr:0,ok:false},
+        {id:'2338',cli:'Jose Perez',total:2000,ef:2000,tr:0,ok:false},
+        {id:'M-10',cli:'La Cupula (mayoreo)',total:1500,ef:1500,tr:0,ok:false}]};
+}
+const transito=()=>S.peds.filter(p=>!p.ok).length;
+const pendientes=()=>S.sol.filter(s=>s.estado=='PENDIENTE');
+const editable=()=>S.corte=='ABIERTO'||S.corte=='RECHAZADO';
+const vivas=()=>S.notas.filter(n=>n.estado!='RECHAZADO'&&n.estado!='CANCELADA');
+
+function totales(){
+ let ef=0,tr=0;
+ if(S.sel)S.peds.forEach(p=>{ef+=p.ef;tr+=p.tr;});
+ vivas().filter(n=>n.estado!='POR AUTORIZAR').forEach(n=>{
+  const m=n.entrada-n.salida;n.forma=='Efectivo'?ef+=m:tr+=m;
+ });
+ return {ef,tr,total:ef+tr};
+}
+
+const TIPOS={
+ V:{t:'Venta al publico',quien:'-',concepto:'Venta publico',importe:400},
+ P:{t:'Abono de cliente',quien:'La Cupula',concepto:'Abono a M-8 (pago 2 de 3)',importe:800},
+ M:{t:'Mayoreo a credito',quien:'La Subasta',concepto:'Venta mayoreo credito',importe:3000},
+ K:{t:'Pago a proveedor',quien:'Muebles Torres',concepto:'Pago a proveedor',importe:2000}
+};
+function agregaNota(t){
+ if(!editable())return S.msg='El corte ya se envio. Solicita regresarlo para capturar.';
+ const d=TIPOS[t],id=t+'-'+(S.notas.filter(n=>n.tipo==t).length+1);
+ const previa=t=='M'||t=='K';
+ S.notas.push({id,tipo:t,quien:d.quien,concepto:d.concepto,importe:d.importe,
+  entrada:t=='V'||t=='P'?d.importe:0,salida:t=='K'?d.importe:0,
+  forma:t=='M'?'Credito':'Efectivo',estado:previa?'POR AUTORIZAR':'PENDIENTE'});
+ if(previa)solicita('NOTA',id,t=='K'?'Pagar al proveedor':'Dar credito');
+ S.msg=id+(previa?' enviada a autorizar.':' capturada. Se autoriza con el corte.');
+}
+function solicita(tipo,ref,motivo){
+ if(pendientes().some(s=>s.tipo==tipo&&s.ref==ref))return;
+ S.sol.push({tipo,ref,motivo,estado:'PENDIENTE'});
+}
+function decide(i,ok){
+ const s=S.sol[i];s.estado=ok?'APROBADO':'RECHAZADO';
+ const n=S.notas.find(x=>x.id==s.ref);
+ if(s.tipo=='NOTA')n.estado=ok?'APROBADO':'RECHAZADO';
+ if(s.tipo=='CANCELAR'&&ok)n.estado='CANCELADA';
+ if(s.tipo=='CORTE'){
+  S.corte=ok?'APROBADO':'RECHAZADO';
+  if(ok)S.notas.filter(x=>x.estado=='PENDIENTE').forEach(x=>x.estado='APROBADO');
+ }
+ if(s.tipo=='REGRESO'&&ok){
+  S.corte='ABIERTO';
+  S.sol.filter(x=>x.tipo=='CORTE'&&x.estado=='PENDIENTE').forEach(x=>x.estado='CANCELADA');
+ }
+}
+
+function accion(a){
+ const [k,v]=a.split(':');S.msg='';
+ if(k=='ver')vista=v;
+ if(k=='etapa'){S.etapa=+v;vista=['captura','autorizar','tanda','entrega'][+v];}
+ if(k=='entregar')S.peds.find(p=>p.id==v).ok=true;
+ if(k=='nota')agregaNota(v);
+ if(k=='cancelar')solicita('CANCELAR',v,'Error de captura');
+ if(k=='enviar'){S.corte='ENVIADO';solicita('CORTE','Corte del dia','Cierre');}
+ if(k=='regresar')solicita('REGRESO','Corte del dia','Falta corregir un renglon');
+ if(k=='si')decide(+v,true);
+ if(k=='no')decide(+v,false);
+}
+
+const lista=extra=>tabla(['Pedido','Cliente','Importe'].concat(extra?['Estatus']:[]),S.peds.map(p=>[p.id,p.cli,$$(p.total)].concat(extra?[extra]:[])));
+const VISTAS={
+ captura:['Capturar pedido (vendedora)','Igual que hoy.',()=>card('Pedidos capturados',lista()+'<p>'+btn('etapa:1',S.etapa?'Enviado':'Enviar a autorizar','',S.etapa>0)+'</p>')],
+ autorizar:['Autorizar pedidos (autorizador)','Igual que hoy.',()=>card('Por autorizar',lista(S.etapa>1?pill('Autorizado'):pill('Pendiente','y'))+'<p>'+btn('etapa:2','Aprobar','',S.etapa!=1)+'</p>')],
+ tanda:['Produccion y tandas (jefe de produccion)','Igual que hoy.',()=>card('Tanda 412 - Chofer Jesus',lista()+'<p>'+btn('etapa:3',S.etapa>2?'En ruta':'Sale a entregar','',S.etapa!=2)+'</p>')],
+ entrega:['Entrega (chofer)','Registra cuanto recibio. El efectivo viene lleno con el total.',()=>card('Tanda 412 - Chofer Jesus',tabla(['Pedido','Cliente','Total','Efectivo','Transferencia',''],
+  S.peds.map(p=>[p.id,p.cli,$$(p.total),
+   ...['ef','tr'].map(c=>`<input type="number" min="0" data-ped="${p.id}" data-c="${c}" value="${p[c]}" ${p.ok?'disabled':''}>`),
+   p.ok?pill(p.ef+p.tr<p.total?'Entregado, debe '+$$(p.total-p.ef-p.tr):'Entregado',p.ef+p.tr<p.total?'y':''):btn('entregar:'+p.id,'Entregar','',S.etapa<3)])))],
+ caja:['Caja del dia','Una sola pantalla: tandas, notas, totales y envio a autorizar.',()=>{
+  const t=totales(),tr=transito();
+  return card('Corte '+estado(S.corte),`<div class="kpis">${[['Total',t.total],['Efectivo',t.ef],['Transferencia',t.tr]].map(([n,v])=>`<div class="kpi">${n}<b>${$$(v)}</b></div>`).join('')}</div>
+   <p>${editable()?btn('enviar','Enviar a autorizar','',!S.sel||pendientes().length>0):btn('regresar','Solicitar regreso','b',pendientes().some(s=>s.tipo=='REGRESO'))}
+   <span class="aviso">${editable()&&pendientes().length?'Hay solicitudes pendientes.':''}</span></p>`)+
+  card('Tandas',tabla(['','Tanda','Chofer','Cobrado','Estado'],[
+   [`<input type="checkbox" data-tanda ${S.sel?'checked':''} ${tr||!editable()?'disabled':''} aria-label="Tanda 412">`,'412','Jesus',tr?'-':$$(S.peds.reduce((s,p)=>s+p.ef+p.tr,0)),tr?pill(tr+' en transito','y'):pill('Lista')],
+   ['<input type="checkbox" disabled aria-label="Tanda 410">','410','Arturo','-',pill('1 en transito','y')]])+
+   (S.sel?'<br>'+tabla(['Pedido','Cliente','Efectivo','Transferencia','Saldo'],S.peds.map(p=>[p.id,p.cli,$$(p.ef),$$(p.tr),$$(p.total-p.ef-p.tr)])):''))+
+  card('Notas',`<p>${Object.entries(TIPOS).map(([k,d])=>btn('nota:'+k,'+ '+d.t,'b',!editable())).join('')}</p>`+
+   tabla(['Nota','Concepto','Cliente / Prov.','Importe','Forma','Estado',''],S.notas.map((n,i)=>[n.id,n.concepto,n.quien,(n.salida?'-':'')+$$(n.importe),
+    n.tipo=='M'?'Credito':`<select data-forma="${i}" ${editable()?'':'disabled'}>${['Efectivo','Transferencia'].concat(n.tipo=='K'?['Tarjeta']:[]).map(f=>`<option ${f==n.forma?'selected':''}>${f}</option>`).join('')}</select>`,
+    estado(n.estado),editable()&&n.estado!='CANCELADA'&&n.estado!='RECHAZADO'?btn('cancelar:'+n.id,'Solicitar cancelacion','b'):''])
+    .concat((S.sel?S.peds.filter(p=>p.tr>0):[]).map((p,i)=>['T-'+(i+1),'Transferencia al chofer, pedido '+p.id,p.cli,$$(p.tr),'Transferencia',pill('Automatica'),'Ya incluida en la tanda']))));
+ }],
+ auth:['Autorizaciones de Caja','Una sola bandeja: aprobar o rechazar.',()=>card('Solicitudes',S.sol.length?tabla(['Tipo','Referencia','Motivo','Estado',''],
+  S.sol.map((s,i)=>[s.tipo,s.ref,s.motivo,s.estado=='CANCELADA'?pill('CANCELADA','r'):estado(s.estado),s.estado=='PENDIENTE'?btn('si:'+i,'Aprobar')+btn('no:'+i,'Rechazar','b'):''])):'Sin solicitudes.')+
+  (pendientes().some(s=>s.tipo=='CORTE')?card('Corte a revisar',(t=>`Total <b>${$$(t.total)}</b> - Efectivo ${$$(t.ef)} - Transferencia ${$$(t.tr)} (comparar con el banco)`)(totales())):'')]
+};
+
+// cada paso: [vista, explicacion, acciones]
+const entregas=['entregar:2337','entregar:2338','entregar:M-10'];
+const enRuta=['etapa:1','etapa:2','etapa:3'];
+const listo=[...enRuta,...entregas,'sel'];
+const pedidos=[['selector','Se entra al modulo de Pedidos.'],['captura','La vendedora captura los pedidos.'],['autorizar','El autorizador los aprueba.',['etapa:1']],['tanda','Produccion arma la tanda 412 y asigna chofer.',['etapa:2']]];
+const CASOS={
+ 'Dia normal':[...pedidos,['entrega','El chofer ve el efectivo ya lleno con el total.',['etapa:3']],['entrega','Entrega los tres pedidos.',entregas],['selector','Ahora se entra al modulo de Caja.'],['caja','La cajera marca la tanda. Los totales salen solos.',['sel']],['caja','Captura una venta y un abono.',['nota:V','nota:P']],['caja','Envia el corte a autorizar.',['enviar']],['auth','El Autorizador revisa el total.'],['auth','Aprueba.',['si:0']],['caja','El corte queda cerrado.']],
+ 'Mayoreo no pagado':[...pedidos,['entrega','M-10 no paga: el chofer deja sus importes en cero.',['etapa:3','pago:M-10:0:0']],['entrega','Entrega los pedidos.',entregas],['caja','M-10 entra en $0 y queda su saldo pendiente.',['sel']]],
+ 'Pago por transferencia':[...pedidos,['entrega','El pedido 2338 se paga por transferencia.',['etapa:3','pago:2338:0:2000']],['entrega','Entrega los pedidos.',entregas],['caja','La transferencia ya viene separada. Nadie la vuelve a capturar.',['sel']]],
+ 'Credito y pago a proveedor':[['selector','Esto no pasa por Pedidos: se entra directo a Caja.'],['caja','La cajera captura un credito y un pago.',[...listo,'nota:M','nota:K']],['auth','Ambos esperan autorizacion antes de entregar o pagar.'],['auth','El Autorizador aprueba.',['si:0','si:1']],['caja','Ya cuentan y se puede enviar el corte.']],
+ 'Que se bloquea':[
+  ['caja','BLOQUEO 1: falta entregar pedidos de la tanda 412, asi que no se puede marcar. El importe todavia no es seguro.',[...enRuta,'entregar:2337']],
+  ['caja','Cuando el chofer entrega todo, la tanda se libera.',['entregar:2338','entregar:M-10','sel']],
+  ['caja','BLOQUEO 2: hay un pago a proveedor sin autorizar. No se puede enviar el corte ni se paga.',['nota:K']],
+  ['auth','El Autorizador aprueba y el bloqueo se quita.',['si:0']],
+  ['caja','BLOQUEO 3: con el corte enviado ya no se captura ni se desmarca nada. Para cambiar algo se solicita el regreso.',['enviar']]],
+ 'Regresar un corte':[['caja','El corte ya esta aprobado.',[...listo,'enviar','si:0']],['caja','La cajera detecta un error y solicita el regreso.',['regresar']],['auth','El Autorizador decide.'],['auth','Aprueba el regreso.',['si:1']],['caja','El corte se abre de nuevo, solo el mismo dia.']]
+};
+function aplica(a){
+ const [k,id,ef,tr]=a.split(':');
+ if(k=='sel')S.sel=true;
+ else if(k=='pago')Object.assign(S.peds.find(p=>p.id==id),{ef:+ef,tr:+tr});
+ else accion(a);
+}
+function irPaso(c,n){
+ caso=c;paso=Math.max(0,Math.min(CASOS[c].length-1,n));nuevo();
+ CASOS[c].slice(0,paso+1).forEach(p=>(p[2]||[]).forEach(aplica));
+ vista=CASOS[c][paso][0];S.msg='';pinta();scrollTo(0,0);
+}
+const PEDIDOS=['captura','autorizar','tanda','entrega'];
+const MENU={captura:'Capturar pedido',autorizar:'Autorizar',tanda:'Produccion y tandas',entrega:'Entrega',caja:'Caja del dia',auth:'Autorizaciones'};
+const marca='<b>Muebleria Michel</b>';
+const INFO={
+ captura:['YA EXISTE','Es la captura de pedidos de hoy. No cambia nada. El total del pedido es el que despues usa Caja.'],
+ autorizar:['YA EXISTE','Es la bandeja de Autorizaciones de hoy. Sin autorizacion el pedido no pasa a produccion.'],
+ tanda:['YA EXISTE','Es la orden de salida de hoy, con chofer y QR. Caja usa esta misma tanda.'],
+ entrega:['CAMBIA','Entregar ya existe. Lo nuevo es capturar efectivo y transferencia. Hoy solo se captura monto cuando hay un parcial.'],
+ caja:['NUEVO','Pantalla nueva. Las tandas e importes se leen de Pedidos; no se vuelven a capturar.'],
+ auth:['NUEVO','Bandeja nueva de Caja. Funciona igual que las autorizaciones de Pedidos: pendiente, aprobar o rechazar.']
+};
+const info=v=>{const [e,t]=INFO[v];return '<p style="margin:10px 0 0">'+pill(e,e=='YA EXISTE'?'':e=='CAMBIA'?'y':'r')+' '+t+'</p>';};
+function pinta(){
+ const app=document.getElementById('app');
+ if(vista=='selector'){
+  app.innerHTML=`<main><div class="card"><h1>A que modulo quieres entrar?</h1>Elige un modulo o sigue la guia paso a paso.</div><div class="mods">${[['captura','📋','Modulo Pedidos','Captura, autorizacion, produccion y entrega.'],['caja','💵','Modulo Caja','Cobros, pagos, autorizaciones y corte del dia.']].map(([v,i,t,d])=>`<button class="card mod" data-a="ver:${v}"><i>${i}</i><b>${t}</b><span>${d}</span></button>`).join('')}</div></main>`;
+ }else{
+  const [t,s,h]=VISTAS[vista],ped=PEDIDOS.includes(vista);
+  app.innerHTML=`<div class="app"><aside>${marca}<button class="nav" data-a="ver:selector">&larr; Cambiar modulo</button><div class="grupo">${ped?'Pedidos':'Caja'}</div>${(ped?PEDIDOS:['caja','auth']).map(k=>`<button class="nav ${vista==k?'on':''}" data-a="ver:${k}">${MENU[k]}${k=='auth'?' ('+pendientes().length+')':''}</button>`).join('')}</aside>
+  <main><div class="card"><h1>${t}</h1>${s} <span class="aviso">${S.msg}</span>${info(vista)}</div>${h()}</main></div>`;
+ }
+ guia();
+}
+function guia(){
+ const l=CASOS[caso],g=document.getElementById('guia');
+ g.className=abierta?'':'min';
+ g.innerHTML=!abierta?`<button class="gfab" data-min>&#9654; Paso a paso &middot; ${paso+1}/${l.length}</button>`:
+ `<div class="gh"><div><b>Paso a paso</b><small>${caso}</small></div><button data-min aria-label="Minimizar">&mdash;</button></div>
+ <div class="gb"><div class="casos">${Object.keys(CASOS).map((c,i)=>`<button class="${c==caso?'on':''}" data-caso="${c}">${i+1}. ${c}</button>`).join('')}</div>
+ <div class="puntos">${l.map((x,i)=>`<button class="${i<=paso?'ok':''}" data-ir="${i}" aria-label="Paso ${i+1}"></button>`).join('')}</div>
+ <p class="texto"><small>Paso ${paso+1} de ${l.length}</small>${l[paso][1]}</p>
+ <div class="gn"><button class="btn b" data-paso="-1" ${paso?'':'disabled'}>Atras</button>${paso<l.length-1?'<button class="btn" data-paso="1">Siguiente</button>':'<button class="btn" data-ir="0">Repetir</button>'}</div></div>`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const d=b.dataset;
+ if(d.min!==undefined){abierta=!abierta;return guia();}
+ if(d.caso)return irPaso(d.caso,0);
+ if(d.ir)return irPaso(caso,+d.ir);
+ if(d.paso)return irPaso(caso,paso+Number(d.paso));
+ accion(d.a);pinta();
+});
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,select'))return;
+ if(e.key=='ArrowRight')irPaso(caso,paso+1);
+ if(e.key=='ArrowLeft')irPaso(caso,paso-1);
+});
+// arrastrar el panel por la barra azul
+let arrastre=null;
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.gh')||e.target.closest('button'))return;
+ const r=document.getElementById('guia').getBoundingClientRect();
+ arrastre={x:e.clientX-r.left,y:e.clientY-r.top};
+});
+document.addEventListener('pointermove',e=>{
+ if(!arrastre)return;
+ const g=document.getElementById('guia');
+ g.style.left=Math.max(8,Math.min(e.clientX-arrastre.x,innerWidth-g.offsetWidth-8))+'px';
+ g.style.top=Math.max(8,Math.min(e.clientY-arrastre.y,innerHeight-g.offsetHeight-8))+'px';
+ g.style.right=g.style.bottom='auto';
+});
+document.addEventListener('pointerup',()=>arrastre=null);
+document.addEventListener('change',e=>{
+ const d=e.target.dataset;
+ if(d.ped){
+  const p=S.peds.find(x=>x.id==d.ped),otro=d.c=='ef'?'tr':'ef';
+  p[d.c]=Math.max(0,Math.min(p.total,Number(e.target.value)||0));
+  p[otro]=Math.min(p[otro],p.total-p[d.c]);
+ }
+ if(d.tanda!==undefined)S.sel=e.target.checked;
+ if(d.forma!==undefined)S.notas[d.forma].forma=e.target.value;
+ pinta();
+});
+nuevo();pinta();
+</script>
+<a href="index.html" style="position:fixed;left:12px;bottom:12px;z-index:20;background:#ed710c;color:#fff;padding:9px 16px;border-radius:30px;font:600 13px Segoe UI,sans-serif;text-decoration:none">&larr; Menu</a>
+</body>
+</html>

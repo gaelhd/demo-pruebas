@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modulo de Caja - Comparativo de flujos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#f4f5f7;color:#1f2937;font-size:14px;line-height:1.45}
+main{max-width:1000px;margin:0 auto;padding:20px}
+h1{font-size:22px}h2{font-size:16px;margin-top:28px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;overflow-x:auto}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.caja{border:2px solid;border-radius:10px;padding:8px 12px;text-align:center}
+.caja small{display:block;color:#6b7280}
+.e{border-color:#9ca3af;background:#f3f4f6}.c{border-color:#eab308;background:#fefce8}.n{border-color:#ed710c;background:#fff7ed}
+.f{text-align:center;color:#9ca3af;font-size:18px}
+.ley span{display:inline-block;border:2px solid;border-radius:6px;padding:2px 10px;margin-right:8px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #e5e7eb;vertical-align:top}
+@media(max-width:700px){.dos{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Modulo de Caja: de que se trata</h1>
+<p class="card">Es la parte de SOMI donde la cajera <b>cierra el dia</b>: cuanto dinero entro (pedidos, ventas, abonos), cuanto salio (proveedores y gastos), en efectivo o transferencia, y quien quedo debiendo. Hoy el sistema llega hasta la entrega del pedido; Caja empieza ahi.</p>
+<p class="ley"><span class="e">Ya existe</span><span class="c">Cambia</span><span class="n">Nuevo</span></p>
+
+<h2>Los dos flujos</h2>
+<div class="dos">
+<div class="card">
+<h2 style="margin-top:0">A: la cajera registra</h2>
+<div class="caja e">Vendedora captura el pedido</div><div class="f">&darr;</div>
+<div class="caja e">Autorizador aprueba</div><div class="f">&darr;</div>
+<div class="caja e">Produccion arma la tanda</div><div class="f">&darr;</div>
+<div class="caja c">Chofer entrega<small>marca si el mayoreo pago</small></div><div class="f">&darr;</div>
+<div class="caja n">Cola de documentos<small>la cajera marca tandas</small></div><div class="f">&darr;</div>
+<div class="caja n">Notas V, M, P, T y K<small>la cajera captura tambien las transferencias</small></div><div class="f">&darr;</div>
+<div class="caja n">Corte diario<small>elige la forma de pago</small></div><div class="f">&darr;</div>
+<div class="caja n">Graba el corte<small>ya no se puede cambiar</small></div>
+</div>
+<div class="card">
+<h2 style="margin-top:0">B: se registra donde ocurre</h2>
+<div class="caja e">Vendedora captura el pedido</div><div class="f">&darr;</div>
+<div class="caja e">Autorizador aprueba</div><div class="f">&darr;</div>
+<div class="caja e">Produccion arma la tanda</div><div class="f">&darr;</div>
+<div class="caja c">Chofer entrega<small>captura efectivo y transferencia</small></div><div class="f">&darr;</div>
+<div class="caja n">Caja del dia<small>tandas, notas y totales en una pantalla</small></div><div class="f">&darr;</div>
+<div class="caja n">Envia a autorizar</div><div class="f">&darr;</div>
+<div class="caja n">Autorizador aprueba o rechaza<small>si rechaza, regresa a la cajera</small></div><div class="f">&darr;</div>
+<div class="caja n">Corte cerrado<small>se reabre solo con solicitud, el mismo dia</small></div>
+</div>
+</div>
+
+<h2>Que se mantiene de A en B</h2>
+<div class="card"><table>
+<tr><th>Inicial</th><th>Que es</th><th>En B</th></tr>
+<tr><td><b>V</b></td><td>Venta al publico y materia prima</td><td>Igual, la captura la cajera</td></tr>
+<tr><td><b>M</b></td><td>Venta de mayoreo, contado o credito</td><td>Igual. El credito ahora pide autorizacion</td></tr>
+<tr><td><b>P</b></td><td>Abono de cliente a una nota M</td><td>Igual, maximo 3 pagos por nota</td></tr>
+<tr><td><b>T</b></td><td>Transferencia del cliente al chofer</td><td>Se mantiene la inicial, pero la nota se crea sola con lo que captura el chofer</td></tr>
+<tr><td><b>K</b></td><td>Pago a proveedor y gastos</td><td>Igual, ahora pide autorizacion antes de pagar</td></tr>
+</table>
+<p>Tambien se mantienen: consecutivos por letra (V-1, M-1, P-1, T-1, K-1), tandas por chofer, bloqueo de tandas en transito, un corte por dia, historico de mayoreo, impresion de notas y reportes de cuentas por cobrar y por pagar.</p></div>
+
+<h2>Pros y contras</h2>
+<div class="card"><table>
+<tr><th></th><th>A</th><th>B</th></tr>
+<tr><td><b>Pros</b></td><td>Sigue el Excel casi igual.<br>El chofer cambia muy poco.<br>Menos que construir: no hay autorizaciones en Caja.</td><td>La cajera captura menos.<br>Una transferencia no se cuenta dos veces.<br>Todo queda autorizado y con historial.<br>Los errores se pueden corregir.</td></tr>
+<tr><td><b>Contras</b></td><td>La cajera debe averiguar como pago cada cliente.<br>Un corte grabado no se corrige.<br>No hay autorizaciones.</td><td>El chofer teclea mas.<br>Hay mas que construir.<br>El corte espera a que alguien lo autorice.</td></tr>
+</table></div>
+<p class="card"><b>Recomendacion: B</b>, porque se pidio que todo pase por autorizacion, igual que en Pedidos.</p>
+
+<h2>Como se conecta con Pedidos (opcion B)</h2>
+<div class="card"><table>
+<tr><th>Pedidos entrega</th><th></th><th>Caja lo usa para</th></tr>
+<tr><td>Orden de salida (tanda y chofer)</td><td>&rarr;</td><td>Listar las tandas del dia</td></tr>
+<tr><td>Total del pedido</td><td>&rarr;</td><td>Saber cuanto habia que cobrar</td></tr>
+<tr><td>Entrega (efectivo y transferencia, nuevo)</td><td>&rarr;</td><td>Saber cuanto se cobro y como</td></tr>
+<tr><td>Parcial (monto recibido)</td><td>&rarr;</td><td>Contar solo lo cobrado</td></tr>
+<tr><td>Devolucion o garantia</td><td>&rarr;</td><td>Contar $0</td></tr>
+<tr><td>Catalogo de clientes</td><td>&rarr;</td><td>Saldos de mayoreo</td></tr>
+<tr><td>Usuarios, roles y notificaciones</td><td>&rarr;</td><td>Permisos y avisos al Autorizador</td></tr>
+</table>
+<p>Caja <b>lee</b> de Pedidos y no cambia sus pedidos ni sus ordenes. Lo unico que se toca de Pedidos es la pantalla de entrega.</p></div>
+
+<h2>Que se bloquea (opcion B)</h2>
+<div class="card"><table>
+<tr><th>Situacion</th><th>Que no se puede</th><th>Como se libera</th></tr>
+<tr><td>Tanda con pedidos en transito</td><td>Marcarla en el corte</td><td>El chofer termina de entregar</td></tr>
+<tr><td>Credito, pago o cancelacion sin autorizar</td><td>Enviar el corte</td><td>El Autorizador decide</td></tr>
+<tr><td>Corte enviado o aprobado</td><td>Capturar, desmarcar o cancelar</td><td>Solicitud de regreso aprobada</td></tr>
+</table></div>
+</main>
+<a href="index.html" style="position:fixed;left:12px;bottom:12px;z-index:20;background:#ed710c;color:#fff;padding:9px 16px;border-radius:30px;font:600 13px Segoe UI,sans-serif;text-decoration:none">&larr; Menu</a>
+</body>
+</html>

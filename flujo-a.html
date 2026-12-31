@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Módulo de Caja - Flujo paso a paso</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#f4f5f7;color:#1f2937;font-size:14px}
+button,select{font:inherit;cursor:pointer}
+.marca{display:flex;align-items:center;gap:12px}
+.logo{width:32px;height:32px;background:#ed710c;color:#fff;border-radius:9px;transform:rotate(45deg);display:grid;place-items:center;margin:0 6px}
+.logo i{transform:rotate(-45deg);font-style:normal;font-weight:700}
+.marca small{display:block;opacity:.55;font-size:11px}
+.top{background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.user{display:flex;gap:8px;align-items:center;text-align:left}
+.user b{display:block;font-size:13px}.user small{color:#6b7280}
+.av{width:30px;height:30px;border-radius:50%;background:#ed710c;color:#fff;display:grid;place-items:center;font-weight:700}
+.app{display:flex;min-height:100vh}
+aside{width:250px;flex-shrink:0;background:#16213e;color:#fff;padding:16px 8px}
+aside .marca{padding:0 8px 14px;border-bottom:1px solid #ffffff14;margin-bottom:10px}
+.nav{display:block;width:100%;text-align:left;border:0;background:none;color:#ffffffa6;padding:9px 12px;border-radius:8px;margin-bottom:2px}
+.nav:hover{background:#ffffff14;color:#fff}.nav.on{background:#ed710c;color:#fff}
+.grupo{font-size:11px;font-weight:700;color:#ffffff66;text-transform:uppercase;padding:12px 12px 4px}
+.der{flex:1;min-width:0}
+main{padding:20px;max-width:1100px;margin:0 auto}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 1px 3px #0000000d;margin-bottom:16px}
+.head{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:19px;margin:0}.head p{margin:3px 0 0;color:#6b7280}
+.sec{padding:11px 20px;background:#f4f5f7;border-bottom:1px solid #e5e7eb;font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;border-radius:12px 12px 0 0}
+.cuerpo{padding:12px 20px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e5e7eb;white-space:nowrap}
+th{font-size:11px;color:#6b7280;text-transform:uppercase}
+.btn{background:#ed710c;color:#fff;border:1px solid #ed710c;border-radius:8px;padding:8px 16px;font-weight:600}
+.btn.sec2{background:#fff;color:#374151;border-color:#e5e7eb}
+.pill{border-radius:20px;padding:3px 10px;font-size:12px;background:#dcfce7;color:#166534}
+.pill::before{content:"● "}
+.pill.r{background:#fee2e2;color:#991b1b}.pill.y{background:#ffedd5;color:#c2410c}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:16px 20px}
+.kpi{border:1px solid #e5e7eb;border-radius:10px;padding:14px;color:#6b7280}
+.kpi b{display:block;font-size:22px;color:#1f2937}
+.kpi.main{background:#ed710c;color:#fff}.kpi.main b{color:#fff}
+.nota{border:1px dashed #cbd5e1;border-radius:8px;padding:10px 14px;color:#6b7280;font-size:13px}
+.mods{display:flex;gap:18px;flex-wrap:wrap}
+.mod{width:284px;padding:24px;text-align:center}
+.mod:hover{border-color:#ed710c}
+.ico{width:46px;height:46px;border-radius:12px;background:#ffedd5;margin:0 auto 12px;display:grid;place-items:center;font-size:22px}
+.mod b{display:block;font-size:15px;margin-bottom:6px}.mod span{color:#6b7280;font-size:12px}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px}
+.campos label{display:block;font-size:12px;font-weight:600;color:#6b7280}
+.campos select,.campos input{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #d1d5db;border-radius:8px;font:inherit;color:#1f2937;background:#fff}
+.error{color:#991b1b;font-weight:600}
+body{padding-bottom:260px}
+#guia{position:fixed;right:20px;bottom:20px;width:370px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 18px 50px #16213e4d,0 2px 8px #0000001a;z-index:10;overflow:hidden}
+#guia.min{width:auto;border:0;border-radius:40px}
+.gh{background:#16213e;color:#fff;padding:10px 10px 10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:move;user-select:none;touch-action:none}
+.gh small{display:block;opacity:.6;font-size:11px}
+.gh button{background:#ffffff1f;border:0;color:#fff;width:28px;height:28px;border-radius:8px}
+.gh button:hover{background:#ed710c}
+.gfab{background:#ed710c;color:#fff;border:0;border-radius:40px;padding:13px 20px;font-weight:700}
+.gb{padding:14px 16px;overflow-y:auto}
+.casos{display:flex;flex-wrap:wrap;gap:6px}
+.casos button{border:1px solid #e5e7eb;background:#fff;color:#4b5563;border-radius:20px;padding:4px 11px;font-size:12px}
+.casos button:hover{border-color:#ed710c}
+.casos button:disabled{opacity:.35;cursor:not-allowed;border-color:#e5e7eb}
+.titulo{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:8px}
+.titulo button{border:0;background:none;padding:0;color:#c2410c;font-size:12px;font-weight:700;text-decoration:underline}
+.casos button.on{background:#ffedd5;border-color:#ed710c;color:#c2410c;font-weight:700}
+.puntos{display:flex;gap:4px;margin:14px 0 10px}
+.puntos button{flex:1;height:6px;border:0;padding:0;border-radius:6px;background:#e5e7eb}
+.puntos button.ok{background:#ed710c}
+.texto{background:#f4f5f7;border-left:3px solid #ed710c;border-radius:8px;padding:12px;min-height:76px;line-height:1.45;margin:0 0 12px}
+.texto small{display:block;color:#c2410c;font-weight:700;font-size:11px;text-transform:uppercase;margin-bottom:4px}
+.gn{display:flex;gap:8px}.gn .btn:last-child{flex:1}
+.gn .btn:disabled{opacity:.35;cursor:default}
+.ayuda{text-align:center;color:#9ca3af;font-size:11px;margin-top:8px}
+@media(max-width:700px){.app{display:block}aside{width:auto}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="guia"></div>
+<script>
+// Datos ficticios, sin acentos (regla del proyecto)
+let v='selector', pagado=true, sel=false, forma={}, grabado=false;
+const $$=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US');
+const pill=(t,c='')=>`<span class="pill ${c}">${t}</span>`;
+const tabla=(h,f)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${f.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const caja=(titulo,cont)=>`<div class="card"><div class="sec">${titulo}</div><div class="cuerpo">${cont}</div></div>`;
+const ir=(a,t,c='')=>`<button class="btn ${c}" data-ir="${a}">${t}</button>`;
+const tandaTotal=()=>pagado?6000:4500;
+const PEDIDOS=[['2337','Maria Lopez','$2,500'],['2338','Jose Perez','$2,000'],['M-10','La Cupula (mayoreo)','$1,500']];
+
+// documentos que llegan a caja: [id, concepto, quien, entrada, salida, formas permitidas]
+const TODAS=['Efectivo','Transferencia','Tarjeta'];
+const BASE=()=>[
+ {id:'V-1',tipo:'V',importe:400,quien:'—',concepto:'Venta publico'},
+ {id:'P-1',tipo:'P',importe:800,quien:'La Cupula',concepto:'Abono a M-8 (pago 2 de 3)',ref:'M-8'},
+ {id:'K-1',tipo:'K',importe:2000,quien:'Muebles Torres',concepto:'Pago a proveedor'}
+];
+let notas=BASE();
+const FORM=(tipo='V')=>({tipo,importe:'',ref:tipo=='T'?'2338':'M-8',concepto:'Pago a proveedor',prov:'Muebles Torres',msg:''});
+let form=FORM();
+// M-8: nota a credito de $3,000 antes de P-1, con 1 pago previo
+const abiertas=()=>[['M-8',3000,1]].concat(pagado?[]:[['M-10',1500,0]]).map(([id,total,previos])=>{
+ const ab=notas.filter(n=>n.ref==id);
+ return {id,saldo:total-ab.reduce((t,n)=>t+n.importe,0),pagos:previos+ab.length};
+});
+// pedidos de la tanda que pago el chofer; lo transferido (T) se descuenta del efectivo
+const cobrables=()=>[['2337','Maria Lopez',2500],['2338','Jose Perez',2000]].concat(pagado?[['M-10','La Cupula',1500]]:[]);
+const transferido=ref=>notas.filter(n=>n.tipo=='T'&&n.ref==ref).reduce((t,n)=>t+n.importe,0);
+const formas=t=>t=='T'?['Transferencia']:t=='K'?['Transferencia','Efectivo','Tarjeta']:['Efectivo','Transferencia'];
+const docs=()=>[
+ ...(sel?[
+ ['2337','Pedido · Tanda 412','Maria Lopez',2500-transferido('2337'),0,['Efectivo'],'T'],
+ ['2338','Pedido · Tanda 412','Jose Perez',2000-transferido('2338'),0,['Efectivo'],'T'],
+ ['M-10','Mayoreo · Tanda 412','La Cupula',pagado?1500-transferido('M-10'):0,0,pagado?['Efectivo']:[],'T']]:[]),
+ ...notas.map(n=>[n.id,n.concepto,n.quien,n.tipo=='K'?0:n.importe,n.tipo=='K'?n.importe:0,formas(n.tipo),n.id])
+];
+function guardar(){
+ const t=form.tipo,m=Number(form.importe),a=abiertas().find(x=>x.id==form.ref);
+ if(grabado){form.msg='El corte de hoy ya esta grabado.';return false;}
+ if(!(m>0)){form.msg='Escribe un importe mayor a cero.';return false;}
+ if(t=='P'&&(!a||a.saldo<=0||a.pagos>=3)){form.msg='Esa nota ya no admite abonos (saldo en cero o 3 pagos).';return false;}
+ if(t=='P'&&m>a.saldo){form.msg='El abono es mayor que el saldo de la nota.';return false;}
+ const p=cobrables().find(x=>x[0]==form.ref);
+ if(t=='T'&&(!p||m>p[2]-transferido(p[0]))){form.msg='El importe es mayor que lo que queda por cobrar de ese pedido.';return false;}
+ const id=t+'-'+(notas.filter(n=>n.tipo==t).length+1);
+ notas.push(t=='V'?{id,tipo:t,importe:m,quien:'—',concepto:form.venta||'Venta publico'}
+  :t=='P'?{id,tipo:t,importe:m,quien:'La Cupula',concepto:`Abono a ${a.id} (pago ${a.pagos+1} de 3)`,ref:a.id}
+  :t=='T'?{id,tipo:t,importe:m,quien:p[1],concepto:`Transferencia al chofer, pedido ${p[0]}`,ref:p[0]}
+  :{id,tipo:t,importe:m,quien:form.concepto=='Pago a proveedor'?form.prov:'—',concepto:form.concepto});
+ form={...FORM(t),msg:'Guardada '+id+'. Ya aparece en el Corte diario.'};
+ return true;
+}
+const enCorte=()=>docs();
+
+const PANTALLAS={
+captura:{mod:'Pedidos',menu:'Capturar pedido',rol:'Vendedora',t:'Capturar pedido',s:'Igual que hoy.',
+ h:()=>caja('Pedidos capturados',tabla(['Pedido','Cliente','Importe'],PEDIDOS)),sig:['autorizar','Enviar a autorizar →'],
+ sis:'Ya existe. El importe del pedido es el que despues usa Caja.'},
+autorizar:{mod:'Pedidos',menu:'Autorizar',rol:'Autorizador',t:'Autorizar pedidos',s:'Igual que hoy.',
+ h:()=>caja('Por autorizar',tabla(['Pedido','Cliente','Importe','Estatus'],PEDIDOS.map(p=>[...p,pill('Autorizado')]))),sig:['tanda','Aprobar →'],
+ sis:'Ya existe.'},
+tanda:{mod:'Pedidos',menu:'Produccion y tandas',rol:'Jefe de produccion',t:'Armar tanda',s:'Se asignan los pedidos a un chofer.',
+ h:()=>caja('Tanda 412 · Chofer Jesus',tabla(['Pedido','Cliente','Importe'],PEDIDOS)),sig:['entrega','Sale a entregar →'],
+ sis:'Ya existe: orden de salida y QR.'},
+entrega:{mod:'Pedidos',menu:'Entrega',rol:'Chofer',t:'Confirmar entrega',s:'En los pedidos de mayoreo se pregunta si pagaron.',
+ h:()=>caja('Pedido M-10 · La Cupula · $1,500',`<p><b>¿Fue pagado?</b></p><p><button class="btn ${pagado?'':'sec2'}" data-pago="1">Si</button> <button class="btn ${pagado?'sec2':''}" data-pago="0">No</button></p><p>${pagado?pill('Entregado'):pill('Entregado, no pagado','y')}</p>`),sig:['modulo','Terminar e ir a Caja →'],
+ sis:'Cambia: se agrega la pregunta de pago. El resto de la entrega queda igual.'},
+nota:{mod:'Caja',menu:'Nueva nota (V, P, T, K)',rol:'Cajera',t:'Capturar nota',s:'Ventas, abonos y pagos que no vienen de Pedidos.',
+ h:()=>{
+  const t=form.tipo,op=(l,sel)=>l.map(([v,x,off])=>`<option value="${v}" ${v==sel?'selected':''} ${off?'disabled':''}>${x||v}</option>`).join('');
+  const campo=(n,c)=>`<label>${n}${c}</label>`;
+  let c='';
+  if(t=='V')c=campo('Concepto',`<select data-f="venta">${op([['Venta publico'],['Venta materia prima']],form.venta)}</select>`);
+  if(t=='P')c=campo('Cliente mayoreo','<select><option>La Cupula</option></select>')+campo('Nota a pagar',`<select data-f="ref">${op(abiertas().map(a=>[a.id,`${a.id} · saldo ${$$(a.saldo)} · ${a.pagos<3&&a.saldo>0?'pago '+(a.pagos+1)+' de 3':'cerrada'}`]),form.ref)}</select>`);
+  if(t=='T')c=campo('Pedido de la tanda 412',`<select data-f="ref">${op(cobrables().map(([id,q,tot])=>[id,`${id} · ${q} · quedan ${$$(tot-transferido(id))}`]),form.ref)}</select>`);
+  if(t=='K')c=campo('Concepto',`<select data-f="concepto">${op([['Pago a proveedor'],...['Nomina','Renta de local','Servicios','Vehiculos'].map(x=>[x,x+' (solo Admin)',true])],form.concepto)}</select>`)+campo('Proveedor',`<select data-f="prov">${op([['Muebles Torres'],['Ferreteria Paloma']],form.prov)}</select>`);
+  return `<p>${[['V','V · Venta publico'],['P','P · Abono'],['T','T · Transferencia'],['K','K · Pago']].map(([k,x])=>`<button class="btn ${k==t?'':'sec2'}" data-tipo="${k}">${x}</button>`).join(' ')}</p>`+
+  caja('Datos de la nota',`<div class="campos">${c}${campo('Importe',`<input type="number" min="1" data-f="importe" value="${form.importe}" placeholder="0">`)}</div><p><button class="btn" data-guardar>Guardar nota</button> <span class="${form.msg.startsWith('Guardada')?'':'error'}">${form.msg}</span></p>`)+
+  caja('Notas capturadas hoy',tabla(['Nota','Concepto','Cliente / Prov.','Importe'],notas.map(n=>[n.id,n.concepto,n.quien,$$(n.importe)])));
+ },
+ sig:['corte','Ir al corte diario →'],
+ sis:'Nuevo: la nota se guarda en caj.nota con folio consecutivo por letra. La forma de pago se elige en el corte. Lo que se captura como T se descuenta del efectivo de la tanda.'},
+aprobados:{mod:'Caja',menu:'Cola de documentos aprobados',rol:'Cajera',t:'Cola de documentos aprobados',s:'Al seleccionar una tanda pasa al corte. Al quitar la seleccion regresa a la cola.',
+ h:()=>caja('Tandas de choferes',tabla(['','Tanda','Pedidos','Fecha','Chofer','Importe'],[
+  [`<input type="checkbox" data-doc="T" aria-label="Tanda 412" ${sel?'checked':''} ${grabado?'disabled':''}>`,'412','3','30/12/2026','Jesus',$$(tandaTotal())],
+  ['<input type="checkbox" aria-label="Tanda 410" disabled>','410 '+pill('1 en transito','y'),'2','30/12/2026','Arturo','$3,000']])),sig:['corte','Ver corte diario →'],
+ sis:'Nuevo: lee la orden de salida y los pedidos que ya existen. Se muestran todas las tandas; las que tienen pedidos en transito no se pueden seleccionar.'},
+corte:{mod:'Caja',menu:'Corte diario',rol:'Cajera',t:'Corte diario',s:'Solo se elige la forma de pago; los totales se calculan solos.',
+ h:()=>{
+  const f=enCorte(),tot={Efectivo:0,Transferencia:0,Tarjeta:0};
+  const filas=f.map(([id,c,q,e,s,ops])=>{
+   const sel=forma[id]||ops[0];if(sel)tot[sel]+=e-s;
+   return [id,c,q,e?$$(e):s?'':'$0',s?$$(s):'',ops.length?`<select data-forma="${id}" ${grabado?'disabled':''}>${ops.map(o=>`<option ${o==sel?'selected':''}>${o}</option>`).join('')}</select>`:pill('No cobrado','y')];
+  });
+  const total=tot.Efectivo+tot.Transferencia+tot.Tarjeta;
+  return (grabado?`<div class="card head">${pill('Corte grabado: queda en el historial y ya no se puede cambiar')}</div>`:'')+
+  `<div class="card"><div class="sec">Resumen del corte</div><div class="kpis"><div class="kpi main">Total del corte<b>${$$(total)}</b></div>${TODAS.map(k=>`<div class="kpi">${k}<b>${$$(tot[k])}</b></div>`).join('')}</div></div>`+
+  caja('Detalle del corte',tabla(['Nota','Concepto','Cliente / Prov.','Entrada','Salida','Forma de pago'],filas));
+ },
+ sis:'Nuevo: se guarda el corte del dia. Uno solo por fecha. Las notas V, P, T y K entran directo al corte.'},
+historico:{mod:'Caja',menu:'Historico de pedidos mayoreo',rol:'Cajera',t:'Historico de pedidos mayoreo',s:'Parecido al Historico de pedidos actual, solo para notas M.',
+ h:()=>caja('Filtros','<div class="campos"><label>Fecha desde<input type="date"></label><label>Fecha hasta<input type="date"></label><label>Status<select><option>Todos</option></select></label><label>Buscar<input placeholder="Folio, cliente o calle"></label></div>')+caja('Pedidos mayoreo',tabla(['Folio','Fecha','Cliente','Chofer','Total','Pagos','Acciones'],[['M-10','21/12/2026','La Cupula','Jesus','$10,456','1 de 3'],['M-11','22/12/2026','La Subasta','Lupin','$8,000','2 de 3'],['M-12','23/12/2026','Layo','Arturo','$5,000','3 de 3']].map(r=>[...r,'<span title="Ver">👁</span> <span title="Imprimir">🖨</span> <span title="Cancelar">🚫</span>']))),sig:['aprobados','Ir a la cola de documentos →'],
+ sis:'Nuevo: consulta de notas de mayoreo con sus pagos. Datos de ejemplo del Excel.'}
+};
+const ROL_INI={'Vendedora':'V','Autorizador':'A','Jefe de produccion':'J','Chofer':'C','Cajera':'L'};
+const marca=()=>'<div class="marca"><div class="logo"><i>M</i></div><div><b>Muebleria Michel</b><small>Propuesta · datos ficticios</small></div></div>';
+const user=r=>`<div class="user"><div class="av">${ROL_INI[r]||'S'}</div><div><b>${r}</b><small>Vista de ejemplo</small></div></div>`;
+
+function pinta(){
+ const app=document.getElementById('app');
+ if(v=='selector'||v=='modulo'){
+  app.innerHTML=`<div class="top">${marca()}${user('Administrador')}</div><main><div class="card head"><div><h1>¿A que modulo quieres entrar?</h1><p>${v=='modulo'?'La entrega ya quedo registrada. Ahora entra a Caja.':'Empieza por Pedidos para ver el recorrido completo.'}</p></div></div>
+  <div class="mods">${[['captura','📋','Modulo Pedidos','Captura, autorizacion, produccion y entrega (ya existe).'],['aprobados','💵','Modulo Caja','Pagos, cobros y corte del dia (nuevo).']].map(([a,i,t,d])=>`<button class="card mod" data-ir="${a}"><div class="ico">${i}</div><b>${t}</b><span>${d}</span></button>`).join('')}</div></main>`;
+  return;
+ }
+ const p=PANTALLAS[v];
+ const acciones=v=='corte'?(grabado?ir('reiniciar','Volver a empezar'):ir('aprobados','← Quitar o agregar','sec2')+' '+ir('grabar','Grabar corte')):ir(...p.sig);
+ app.innerHTML=`<div class="app"><aside>${marca()}<button class="nav" data-ir="selector">← Cambiar modulo</button><div class="grupo">${p.mod}</div>${Object.entries(PANTALLAS).filter(([,x])=>x.mod==p.mod).map(([k,x])=>`<button class="nav${k==v?' on':''}" data-ir="${k}">${x.menu}</button>`).join('')}</aside>
+ <div class="der"><div class="top"><span>${p.mod} › <b>${p.menu}</b></span>${user(p.rol)}</div><main><div class="card head"><div><h1>${p.t}</h1><p>${p.s}</p></div><div>${acciones}</div></div>${p.h()}<div class="nota"><b>En el sistema:</b> ${p.sis}</div></main></div></div>`;
+}
+// cada paso: [pantalla, explicacion, cambio que aplica]
+const aCaja=[['aprobados','La tanda llega sola a la cola. La 410 esta bloqueada porque sigue en transito.'],['corte','Al seleccionar la tanda 412 pasa al corte. Se cobra en efectivo y el total se calcula solo.',()=>sel=true],['corte','Graba el corte: queda en el historial y ya no se cambia.',()=>grabado=true]];
+const pedidos=[['selector','Se entra al modulo de Pedidos.'],['captura','La vendedora captura los pedidos.'],['autorizar','El autorizador los aprueba.'],['tanda','Produccion arma la tanda 412 y asigna chofer.']];
+const conNota=(tipo,datos,intro,fin)=>[['selector','Esto no pasa por Pedidos: se entra directo a Caja.'],['nota',intro,()=>Object.assign(form=FORM(tipo),datos)],['nota','Se guarda la nota y recibe su folio.',()=>guardar()],['corte',fin,()=>sel=true],['corte','Se graba el corte del dia.',()=>grabado=true]];
+const CASOS={
+'Pedido entregado y pagado':[...pedidos,['entrega','El chofer entrega y el mayoreo M-10 si paga.'],['modulo','Terminada la entrega, se cambia a Caja.'],...aCaja],
+'Mayoreo no pagado':[...pedidos,['entrega','El chofer marca que M-10 NO fue pagado.',()=>pagado=false],['modulo','Se cambia a Caja.'],['aprobados','El importe de la tanda ya no incluye M-10.'],['corte','La tanda se selecciona igual. M-10 entra en $0, sin forma de pago: el cliente queda debiendo.',()=>sel=true],['nota','Cuando paga despues, se captura un abono ligado a M-10.',()=>Object.assign(form=FORM('P'),{ref:'M-10',importe:500})]],
+'Venta al publico (V)':conNota('V',{importe:650},'La cajera captura la venta. Solo pide el importe.','Una venta V solo admite efectivo o transferencia.'),
+'Abono de cliente (P)':conNota('P',{ref:'M-8',importe:800},'Elige a que nota M se abona. Este es el pago 3 de 3.','El abono entra como ingreso y baja el saldo del cliente.'),
+'Transferencia al chofer (T)':conNota('T',{ref:'2338',importe:2000},'El cliente del pedido 2338 pago por transferencia al chofer.','Entra como transferencia y ya no se cuenta en el efectivo de la tanda. El total no se duplica.'),
+'Pago a proveedor (K)':conNota('K',{importe:1500},'Elige concepto y proveedor. Nomina o renta solo las captura el Admin.','Es una salida: resta del total del corte.')
+};
+let caso=Object.keys(CASOS)[0],paso=0,abierta=true;
+function reinicia(){pagado=true;sel=false;forma={};grabado=false;notas=BASE();form=FORM();}
+// se rehace el estado desde cero para que Atras tambien deshaga
+function irPaso(n){
+ const l=CASOS[caso];paso=Math.max(0,Math.min(l.length-1,n));reinicia();
+ l.slice(0,paso+1).forEach(x=>x[2]&&x[2]());
+ v=l[paso][0];pinta();guia();scrollTo(0,0);
+}
+function guia(){
+ const l=CASOS[caso],g=document.getElementById('guia'),fin=paso==l.length-1;
+ g.className=abierta?'':'min';
+ if(!abierta){g.innerHTML=`<button class="gfab" data-min>▶ Paso a paso · ${paso+1}/${l.length}</button>`;return;}
+ g.innerHTML=`<div class="gh"><div><b>Paso a paso</b><small>${caso}</small></div><button data-min aria-label="Minimizar">—</button></div>
+ <div class="gb"><div class="titulo">${paso?'Flujo en curso':`Son ${Object.keys(CASOS).length} flujos diferentes, elige uno`}${paso?'<button data-a="0">Elegir otro flujo</button>':''}</div>
+ <div class="casos">${Object.keys(CASOS).map((k,i)=>`<button class="${k==caso?'on':''}" data-caso="${k}" ${paso&&k!=caso?'disabled':''}>${i+1}. ${k}</button>`).join('')}</div>
+ <div class="puntos">${l.map((x,i)=>`<button class="${i<=paso?'ok':''}" data-a="${i}" aria-label="Ir al paso ${i+1}"></button>`).join('')}</div>
+ <p class="texto"><small>Paso ${paso+1} de ${l.length} · ${PANTALLAS[l[paso][0]]?.rol||'Selector de modulo'}</small>${l[paso][1]}</p>
+ <div class="gn"><button class="btn sec2" data-paso="-1" ${paso?'':'disabled'}>← Atras</button>${fin?'<button class="btn" data-a="0">↻ Repetir</button>':'<button class="btn" data-paso="1">Siguiente →</button>'}</div>
+ <div class="ayuda">Usa las flechas ← → del teclado. Arrastra la barra azul para moverlo.</div></div>`;
+ acomoda();
+}
+// arrastre: mantiene el panel dentro de la ventana
+let arrastre=null;
+function mueve(x,y){
+ const g=document.getElementById('guia');if(!g.style)return;
+ g.style.left=Math.max(8,Math.min(x,innerWidth-g.offsetWidth-8))+'px';
+ g.style.top=Math.max(8,Math.min(y,innerHeight-g.offsetHeight-8))+'px';
+ g.style.right=g.style.bottom='auto';
+}
+function acomoda(){const g=document.getElementById('guia');if(g.style&&g.style.left)mueve(parseFloat(g.style.left),parseFloat(g.style.top));}
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('.gh')||e.target.closest('button'))return;
+ const r=document.getElementById('guia').getBoundingClientRect();
+ arrastre={x:e.clientX-r.left,y:e.clientY-r.top};
+});
+document.addEventListener('pointermove',e=>{if(arrastre)mueve(e.clientX-arrastre.x,e.clientY-arrastre.y);});
+document.addEventListener('pointerup',()=>arrastre=null);
+document.addEventListener('pointercancel',()=>arrastre=null);
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,select'))return;
+ if(e.key=='ArrowRight'){e.preventDefault();irPaso(paso+1);}
+ if(e.key=='ArrowLeft'){e.preventDefault();irPaso(paso-1);}
+});
+document.addEventListener('click',e=>{
+ const g=e.target.closest('[data-paso],[data-min],[data-a],[data-caso]');
+ if(g){
+  const d=g.dataset;
+  if(d.paso)irPaso(paso+Number(d.paso));
+  else if(d.a!==undefined)irPaso(Number(d.a));
+  else if(d.caso){caso=d.caso;irPaso(0);}
+  else{abierta=!abierta;guia();}
+  return;
+ }
+ if(e.target.closest('[data-guardar]')){guardar();pinta();return;}
+ const t=e.target.closest('[data-tipo]');
+ if(t){form=FORM(t.dataset.tipo);pinta();return;}
+ const b=e.target.closest('[data-ir],[data-pago]');if(!b)return;
+ if(b.dataset.pago!==undefined){pagado=b.dataset.pago=='1';delete forma['M-10'];if(!pagado)notas=notas.filter(n=>n.ref!='M-10'||n.tipo!='T');}
+ else if(b.dataset.ir=='grabar')grabado=true;
+ else if(b.dataset.ir=='reiniciar'){caso=Object.keys(CASOS)[0];irPaso(0);return;}
+ else v=b.dataset.ir;
+ pinta();
+});
+document.addEventListener('change',e=>{
+ const d=e.target.dataset;
+ if(d.f){form[d.f]=e.target.value;form.msg='';return;}
+ if(d.doc&&!grabado)sel=e.target.checked;
+ if(d.forma)forma[d.forma]=e.target.value;
+ pinta();
+});
+pinta();guia();
+</script>
+<a href="index.html" style="position:fixed;left:12px;bottom:12px;z-index:20;background:#ed710c;color:#fff;padding:9px 16px;border-radius:30px;font:600 13px Segoe UI,sans-serif;text-decoration:none">&larr; Menu</a>
+</body>
+</html>
