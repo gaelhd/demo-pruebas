@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
 <div class="caja e">Autorizador aprueba</div><div class="f">&darr;</div>
 <div class="caja e">Produccion arma la tanda</div><div class="f">&darr;</div>
 <div class="caja c">Chofer entrega<small>captura efectivo y transferencia</small></div><div class="f">&darr;</div>
-<div class="caja n">Caja del dia<small>tandas, notas y totales en una pantalla</small></div><div class="f">&darr;</div>
+<div class="caja n">Caja del dia<small>forma de pago por pedido; transferencia pide nota T</small></div><div class="f">&darr;</div>
 <div class="caja n">Envia a autorizar</div><div class="f">&darr;</div>
 <div class="caja n">Autorizador aprueba o rechaza<small>si rechaza, regresa a la cajera</small></div><div class="f">&darr;</div>
 <div class="caja n">Corte cerrado<small>se reabre solo con solicitud, el mismo dia</small></div>
@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;bord
 <tr><td><b>V</b></td><td>Venta al publico y materia prima</td><td>Igual, la captura la cajera</td></tr>
 <tr><td><b>M</b></td><td>Venta de mayoreo, contado o credito</td><td>Igual. El credito ahora pide autorizacion</td></tr>
 <tr><td><b>P</b></td><td>Abono de cliente a una nota M</td><td>Igual, maximo 3 pagos por nota</td></tr>
-<tr><td><b>T</b></td><td>Transferencia del cliente al chofer</td><td>Se mantiene la inicial, pero la nota se crea sola con lo que captura el chofer</td></tr>
+<tr><td><b>T</b></td><td>Transferencia del cliente al chofer</td><td>Nota independiente como V, P y K: pedido, banco, referencia e importe. Sin ella no se envia el corte</td></tr>
 <tr><td><b>K</b></td><td>Pago a proveedor y gastos</td><td>Igual, ahora pide autorizacion antes de pagar</td></tr>
 </table>
 <p>Tambien se mantienen: consecutivos por letra (V-1, M-1, P-1, T-1, K-1), tandas por chofer, bloqueo de tandas en transito, un corte por dia, historico de mayoreo, impresion de notas y reportes de cuentas por cobrar y por pagar.</p></div>

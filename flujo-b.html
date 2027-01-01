@@ -70,19 +70,45 @@ const estado=e=>pill(e,COLOR[e]);
 let S, vista='selector', caso='Dia normal', paso=0, abierta=true;
 function nuevo(){
  S={etapa:0,corte:'ABIERTO',sel:false,msg:'',sol:[],notas:[],
-  peds:[{id:'2337',cli:'Maria Lopez',total:2500,ef:2500,tr:0,ok:false},
-        {id:'2338',cli:'Jose Perez',total:2000,ef:2000,tr:0,ok:false},
-        {id:'M-10',cli:'La Cupula (mayoreo)',total:1500,ef:1500,tr:0,ok:false}]};
+  peds:[{tj:0,id:'2337',cli:'Maria Lopez',total:2500,ef:2500,tr:0,ok:false},
+        {tj:0,id:'2338',cli:'Jose Perez',total:2000,ef:2000,tr:0,ok:false},
+        {tj:0,id:'M-10',cli:'La Cupula (mayoreo)',total:1500,ef:1500,tr:0,ok:false}]};
 }
 const transito=()=>S.peds.filter(p=>!p.ok).length;
 const pendientes=()=>S.sol.filter(s=>s.estado=='PENDIENTE');
 const editable=()=>S.corte=='ABIERTO'||S.corte=='RECHAZADO';
 const vivas=()=>S.notas.filter(n=>n.estado!='RECHAZADO'&&n.estado!='CANCELADA');
+const notaT=p=>vivas().find(n=>n.tipo=='T'&&n.ped==p.id);
+const faltanT=()=>S.sel?S.peds.filter(p=>p.tr>0&&!notaT(p)):[];
+function guardaT(id){
+ const p=S.peds.find(x=>x.id==id);
+ if(!(S.ref||'').trim())return S.msg='Escribe la referencia de la transferencia.';
+ const n='T-'+(S.notas.filter(x=>x.tipo=='T').length+1),banco=S.banco||'BBVA';
+ S.notas.push({id:n,tipo:'T',ped:id,quien:p.cli,importe:p.tr,concepto:'Pedido '+id+' - '+banco+' - Ref. '+S.ref,entrada:p.tr,salida:0,forma:'Transferencia',estado:'PENDIENTE'});
+ S.nuevaT=S.ref=S.banco=null;S.msg=n+' guardada.';
+}
+function cambiaForma(id,v){
+ const p=S.peds.find(x=>x.id==id),m=p.ef+p.tr+p.tj;
+ p.ef=p.tr=p.tj=0;p[v]=m;
+ if(v!='tr')S.notas=S.notas.filter(n=>!(n.tipo=='T'&&n.ped==id));
+ S.nuevaT=v=='tr'&&!notaT(p)?id:null;
+}
+const selForma=p=>{
+ const m=p.ef+p.tr+p.tj;if(!m)return pill('No pagado','y');
+ const act=['ef','tr','tj'].filter(k=>p[k]);
+ return `<select data-fp="${p.id}" ${editable()?'':'disabled'}>${act.length>1?'<option selected disabled>Mixto</option>':''}${[['ef','Efectivo'],['tr','Transferencia'],['tj','Tarjeta']].map(([k,t])=>`<option value="${k}" ${act.length==1&&act[0]==k?'selected':''}>${t}</option>`).join('')}</select>`;
+};
+const celdaT=p=>!p.tr?'-':notaT(p)?pill(notaT(p).id):btn('abrirT:'+p.id,'Capturar nota T','',!editable());
+function formularioT(){
+ const p=S.peds.find(x=>x.id==S.nuevaT);if(!p||!S.sel||!editable())return '';
+ const campo=(n,v)=>`<div><small>${n}</small>${v}</div>`;
+ return `<div class="nueva"><h3>Nueva nota T: transferencia</h3><div class="campos">${campo('Pedido',`<b>${p.id}</b>`)}${campo('Cliente',`<b>${p.cli}</b>`)}${campo('Importe',`<b>${$$(p.tr)}</b>`)}${campo('Banco',`<select data-banco>${['BBVA','Banorte','Santander','Otro'].map(b=>`<option ${b==S.banco?'selected':''}>${b}</option>`).join('')}</select>`)}${campo('Referencia',`<input data-ref value="${S.ref||''}" placeholder="Numero de referencia">`)}</div>${btn('guardaT:'+p.id,'Guardar nota T')}${btn('cerrar','Cerrar','b')}</div>`;
+}
 
 function totales(){
  let ef=0,tr=0,tj=0;
- if(S.sel)S.peds.forEach(p=>{ef+=p.ef;tr+=p.tr;});
- vivas().filter(n=>n.estado!='POR AUTORIZAR').forEach(n=>{
+ if(S.sel)S.peds.forEach(p=>{ef+=p.ef;tr+=p.tr;tj+=p.tj;});
+ vivas().filter(n=>n.estado!='POR AUTORIZAR'&&n.tipo!='T').forEach(n=>{
   const m=n.entrada-n.salida;if(n.forma=='Efectivo')ef+=m;else if(n.forma=='Tarjeta')tj+=m;else tr+=m;
  });
  return {ef,tr,tj,total:ef+tr+tj};
@@ -129,7 +155,9 @@ function accion(a){
  if(k=='etapa'){S.etapa=+v;vista=['captura','autorizar','tanda','entrega'][+v];}
  if(k=='entregar')S.peds.find(p=>p.id==v).ok=true;
  if(k=='abrir'){S.nueva=v;S.forma='Efectivo';}
- if(k=='cerrar')S.nueva=null;
+ if(k=='cerrar')S.nueva=S.nuevaT=null;
+ if(k=='abrirT'){S.nuevaT=v;S.ref=S.banco=null;}
+ if(k=='guardaT')guardaT(v);
  if(k=='nota'){agregaNota(v);S.nueva=null;S.forma=null;}
  if(k=='cancelar')solicita('CANCELAR',v,'Error de captura');
  if(k=='enviar'){S.corte='ENVIADO';solicita('CORTE','Corte del dia','Cierre');}
@@ -158,17 +186,16 @@ const VISTAS={
  caja:['Caja del dia','Una sola pantalla: tandas, notas, totales y envio a autorizar.',()=>{
   const t=totales(),tr=transito();
   return card('Corte '+estado(S.corte),`<div class="kpis">${[['Total',t.total],['Efectivo',t.ef],['Transferencia',t.tr],['Tarjeta',t.tj]].map(([n,v])=>`<div class="kpi">${n}<b>${$$(v)}</b></div>`).join('')}</div>
-   <p>${editable()?btn('enviar','Enviar a autorizar','',!S.sel||pendientes().length>0):btn('regresar','Solicitar regreso','b',pendientes().some(s=>s.tipo=='REGRESO'))}
-   <span class="aviso">${editable()&&pendientes().length?'Hay solicitudes pendientes.':''}</span></p>`)+
+   <p>${editable()?btn('enviar','Enviar a autorizar','',!S.sel||pendientes().length>0||faltanT().length>0):btn('regresar','Solicitar regreso','b',pendientes().some(s=>s.tipo=='REGRESO'))}
+   <span class="aviso">${editable()&&pendientes().length?'Hay solicitudes pendientes.':editable()&&faltanT().length?'Falta capturar la nota T.':''}</span></p>`)+
   card('Tandas',tabla(['','Tanda','Chofer','Cobrado','Estado'],[
-   [`<input type="checkbox" data-tanda ${S.sel?'checked':''} ${tr||!editable()?'disabled':''} aria-label="Tanda 412">`,'412','Jesus',tr?'-':$$(S.peds.reduce((s,p)=>s+p.ef+p.tr,0)),tr?pill(tr+' en transito','y'):pill('Lista')],
+   [`<input type="checkbox" data-tanda ${S.sel?'checked':''} ${tr||!editable()?'disabled':''} aria-label="Tanda 412">`,'412','Jesus',tr?'-':$$(S.peds.reduce((s,p)=>s+p.ef+p.tr+p.tj,0)),tr?pill(tr+' en transito','y'):pill('Lista')],
    ['<input type="checkbox" disabled aria-label="Tanda 410">','410','Arturo','-',pill('1 en transito','y')]])+
-   (S.sel?'<br>'+tabla(['Pedido','Cliente','Forma de pago','Efectivo','Transferencia','Saldo'],S.peds.map(p=>[p.id,p.cli,formaPedido(p),$$(p.ef),$$(p.tr),$$(p.total-p.ef-p.tr)])):''))+
+   (S.sel?'<br>'+tabla(['Pedido','Cliente','Cobrado','Forma de pago','Nota T','Saldo'],S.peds.map(p=>[p.id,p.cli,$$(p.ef+p.tr+p.tj),selForma(p),celdaT(p),$$(p.total-p.ef-p.tr-p.tj)]))+formularioT():''))+
   card('Notas',`<p>${Object.entries(TIPOS).map(([k,d])=>btn('abrir:'+k,'+ '+d.t,'b',!editable())).join('')}</p>`+formulario()+
    tabla(['Nota','Concepto','Cliente / Prov.','Importe','Forma','Estado',''],S.notas.map((n,i)=>[n.id,n.concepto,n.quien,(n.salida?'-':'')+$$(n.importe),
     n.forma,
-    estado(n.estado),editable()&&n.estado!='CANCELADA'&&n.estado!='RECHAZADO'?btn('cancelar:'+n.id,'Solicitar cancelacion','b'):''])
-    .concat((S.sel?S.peds.filter(p=>p.tr>0):[]).map((p,i)=>['T-'+(i+1),'Transferencia al chofer, pedido '+p.id,p.cli,$$(p.tr),'Transferencia',pill('Automatica'),'Ya incluida en la tanda']))));
+    estado(n.estado),editable()&&n.estado!='CANCELADA'&&n.estado!='RECHAZADO'?btn('cancelar:'+n.id,'Solicitar cancelacion','b'):''])));
  }],
  auth:['Autorizaciones de Caja','Una sola bandeja: aprobar o rechazar.',()=>card('Solicitudes',S.sol.length?tabla(['Tipo','Referencia','Motivo','Estado',''],
   S.sol.map((s,i)=>[s.tipo,s.ref,s.motivo,s.estado=='CANCELADA'?pill('CANCELADA','r'):estado(s.estado),s.estado=='PENDIENTE'?btn('si:'+i,'Aprobar')+btn('no:'+i,'Rechazar','b'):''])):'Sin solicitudes.')+
@@ -183,7 +210,7 @@ const pedidos=[['selector','Se entra al modulo de Pedidos.'],['captura','La vend
 const CASOS={
  'Dia normal':[...pedidos,['entrega','El chofer ve el efectivo ya lleno con el total.',['etapa:3']],['entrega','Entrega los tres pedidos.',entregas],['selector','Ahora se entra al modulo de Caja.'],['caja','La cajera marca la tanda. Los totales salen solos.',['sel']],['caja','Captura una venta y un abono.',['nota:V','nota:P']],['caja','Envia el corte a autorizar.',['enviar']],['auth','El Autorizador revisa el total.'],['auth','Aprueba.',['si:0']],['caja','El corte queda cerrado.']],
  'Mayoreo no pagado':[...pedidos,['entrega','M-10 no paga: el chofer deja sus importes en cero.',['etapa:3','pago:M-10:0:0']],['entrega','Entrega los pedidos.',entregas],['caja','M-10 entra en $0 y queda su saldo pendiente.',['sel']]],
- 'Pago por transferencia':[...pedidos,['entrega','El pedido 2338 se paga por transferencia.',['etapa:3','pago:2338:0:2000']],['entrega','Entrega los pedidos.',entregas],['caja','La transferencia ya viene separada. Nadie la vuelve a capturar.',['sel']]],
+ 'Pago por transferencia':[...pedidos,['entrega','El pedido 2338 se paga por transferencia.',['etapa:3','pago:2338:0:2000']],['entrega','Entrega los pedidos.',entregas],['caja','El pedido 2338 viene como transferencia. El sistema pide su nota T y no deja enviar el corte sin ella.',['sel','abrirT:2338']],['caja','La cajera captura banco y referencia. La nota T-1 queda en la lista, como V, P y K, sin sumar dos veces.',['ref:884512','guardaT:2338']]],
  'Credito y pago a proveedor':[['selector','Esto no pasa por Pedidos: se entra directo a Caja.'],['caja','La cajera captura un credito y un pago.',[...listo,'nota:M','nota:K']],['auth','Ambos esperan autorizacion antes de entregar o pagar.'],['auth','El Autorizador aprueba.',['si:0','si:1']],['caja','Ya cuentan y se puede enviar el corte.']],
  'Que se bloquea':[
   ['caja','BLOQUEO 1: falta entregar pedidos de la tanda 412, asi que no se puede marcar. El importe todavia no es seguro.',[...enRuta,'entregar:2337']],
@@ -196,6 +223,7 @@ const CASOS={
 function aplica(a){
  const [k,id,ef,tr]=a.split(':');
  if(k=='sel')S.sel=true;
+ else if(k=='ref')S.ref=id;
  else if(k=='pago')Object.assign(S.peds.find(p=>p.id==id),{ef:+ef,tr:+tr});
  else accion(a);
 }
@@ -275,6 +303,9 @@ document.addEventListener('change',e=>{
  }
  if(d.tanda!==undefined)S.sel=e.target.checked;
  if(d.nueva!==undefined)S.forma=e.target.value;
+ if(d.fp)cambiaForma(d.fp,e.target.value);
+ if(d.banco!==undefined)S.banco=e.target.value;
+ if(d.ref!==undefined)return S.ref=e.target.value;
  pinta();
 });
 nuevo();pinta();
